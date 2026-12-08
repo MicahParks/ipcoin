@@ -2,17 +2,29 @@ package server
 
 import (
 	"context"
+	"net"
 	"net/netip"
 	"testing"
 	"time"
 
+	"google.golang.org/grpc/peer"
+
+	"github.com/MicahParks/ipcoin/ctxkey"
 	"github.com/MicahParks/ipcoin/proto"
 	"github.com/MicahParks/ipcoin/storage"
 )
 
+func leaderboardContext(ctx context.Context) context.Context {
+	p := &peer.Peer{
+		Addr: &net.TCPAddr{IP: net.ParseIP("127.0.0.1")},
+	}
+	return context.WithValue(ctx, ctxkey.TestingPeer, p)
+}
+
 func TestServer_GetLeaderboard(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	ctx = leaderboardContext(ctx)
 	request := &proto.GetLeaderboardRequest{}
 
 	ipA := netip.MustParseAddr("192.168.0.1")
@@ -106,6 +118,7 @@ func TestServer_GetLeaderboard(t *testing.T) {
 func TestServer_GetLeaderboard_Empty(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	ctx = leaderboardContext(ctx)
 	request := &proto.GetLeaderboardRequest{}
 	response, err := s.GetLeaderboard(ctx, request)
 	if err != nil {
